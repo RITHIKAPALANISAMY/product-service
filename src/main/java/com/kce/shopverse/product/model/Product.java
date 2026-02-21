@@ -4,7 +4,9 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
 
 @Document(collection = "products")
 public class Product {
@@ -12,74 +14,119 @@ public class Product {
     @Id
     private String id;
 
-    @NotBlank(message = "Name is required")
-    private String name;
+    @NotBlank
+    private String title;
 
-    @NotBlank(message = "Description is required")
-    private String description;
+    private String brand;
 
-    @Positive(message = "Price must be positive")
-    private double price;
+    @NotBlank
+    private String sellerEmail;   // 🔥 VERY IMPORTANT
 
-    @NotBlank(message = "CategoryId is required")
+    @NotBlank
     private String categoryId;
-    private int stock;
 
-    public Product() {}
+    @NotNull
+    private Double price;
 
-    public Product(String name, String description, double price, String categoryId) {
-        this.name = name;
-        this.description = description;
-        this.price = price;
-        this.categoryId = categoryId;
-    }
+    private Double mrp;
+    private Double discount;
 
-    public String getId() {
-        return id;
-    }
+    @NotNull
+    private Integer stock;
 
-    public void setId(String id) {
-        this.id = id;
-    }
+    private List<String> images;
 
-    public String getName() {
-        return name;
-    }
+    private ProductDescription description;
 
-    public void setName(String name) {
-        this.name = name;
-    }
+	public String getId() {
+		return id;
+	}
 
-    public String getDescription() {
-        return description;
-    }
+	public void setId(String id) {
+		this.id = id;
+	}
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+	public String getTitle() {
+		return title;
+	}
 
-    public double getPrice() {
-        return price;
-    }
+	public void setTitle(String title) {
+		this.title = title;
+	}
 
-    public void setPrice(double price) {
-        this.price = price;
-    }
+	public String getBrand() {
+		return brand;
+	}
 
-    public String getCategoryId() {
-        return categoryId;
-    }
+	public void setBrand(String brand) {
+		this.brand = brand;
+	}
 
-    public void setCategoryId(String categoryId) {
-        this.categoryId = categoryId;
-    }
-    public int getStock() {
-        return stock;
-    }
+	public String getSellerEmail() {
+		return sellerEmail;
+	}
 
-    public void setStock(int stock) {
-        this.stock = stock;
-    }
+	public void setSellerEmail(String sellerEmail) {
+		this.sellerEmail = sellerEmail;
+	}
 
+	public String getCategoryId() {
+		return categoryId;
+	}
 
+	public void setCategoryId(String categoryId) {
+		this.categoryId = categoryId;
+	}
+
+	public Double getPrice() {
+		return price;
+	}
+
+	public void setPrice(Double price) {
+		this.price = price;
+	}
+
+	public Double getMrp() {
+		return mrp;
+	}
+
+	public void setMrp(Double mrp) {
+		this.mrp = mrp;
+	}
+
+	public Double getDiscount() {
+		return discount;
+	}
+
+	public void setDiscount(Double discount) {
+		this.discount = discount;
+	}
+
+	public Integer getStock() {
+		return stock;
+	}
+
+	public void setStock(Integer stock) {
+		this.stock = stock;
+	}
+
+	public List<String> getImages() {
+		return images;
+	}
+
+	public void setImages(List<String> images) {
+		this.images = images;
+	}
+
+	public ProductDescription getDescription() {
+		return description;
+	}
+
+	public void setDescription(ProductDescription description) {
+		this.description = description;
+	}
+
+    // Getters and Setters
+    
+    
 }

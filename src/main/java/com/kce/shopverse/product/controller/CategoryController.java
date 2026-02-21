@@ -16,32 +16,41 @@ public class CategoryController {
     @Autowired
     private CategoryService service;
 
-    // CREATE
-    @PostMapping({"", "/"})
+    /* ================= CREATE ================= */
+    @PostMapping
     public Category createCategory(@RequestBody Category category) {
         return service.saveCategory(category);
     }
 
-    // GET ALL
-    @GetMapping({"", "/"})
+    /* ================= GET ALL ================= */
+    @GetMapping
     public List<Category> getAllCategories() {
         return service.getAllCategories();
     }
 
-    // GET BY ID
+    /* ================= GET BY ID ================= */
     @GetMapping("/{id}")
     public Category getCategory(@PathVariable String id) {
         return service.getCategoryById(id);
     }
 
-    // DELETE
+    /* ================= UPDATE ================= */
+    @PutMapping("/{id}")
+    public Category updateCategory(@PathVariable String id,
+                                   @RequestBody Category category) {
+
+        category.setId(id); // Ensure correct ID is updated
+        return service.saveCategory(category);
+    }
+
+    /* ================= DELETE ================= */
     @DeleteMapping("/{id}")
     public String deleteCategory(@PathVariable String id) {
         service.deleteCategory(id);
         return "Category Deleted Successfully";
     }
 
-    // TEST
+    /* ================= TEST ================= */
     @GetMapping("/test")
     public String test() {
         return "Controller Working";

@@ -14,4 +14,6 @@ public interface ProductService {
     void deleteProduct(String id);
 
     List<Product> getProductsByCategory(String categoryId);
+
+    List<Product> getProductsBySeller(String email); // ✅ ADD THIS
 }

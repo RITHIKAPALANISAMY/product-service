@@ -2,11 +2,13 @@ package com.kce.shopverse.product;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
 @SpringBootApplication
-public class ProductServiceeApplication {
+@EnableDiscoveryClient
+public class ProductServiceApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(ProductServiceeApplication.class, args);
+        SpringApplication.run(ProductServiceApplication.class, args);
     }
 }
