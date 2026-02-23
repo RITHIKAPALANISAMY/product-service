@@ -20,7 +20,7 @@ public class Product {
     private String brand;
 
     @NotBlank
-    private String sellerEmail;   // 🔥 VERY IMPORTANT
+    private String sellerEmail;
 
     @NotBlank
     private String categoryId;
@@ -38,95 +38,50 @@ public class Product {
 
     private ProductDescription description;
 
-	public String getId() {
-		return id;
-	}
+    /* ================= REVIEW SYSTEM ================= */
 
-	public void setId(String id) {
-		this.id = id;
-	}
+    private Double averageRating = 0.0;
 
-	public String getTitle() {
-		return title;
-	}
+    private Integer totalReviews = 0;
 
-	public void setTitle(String title) {
-		this.title = title;
-	}
+    /* ================= GETTERS & SETTERS ================= */
 
-	public String getBrand() {
-		return brand;
-	}
+    public String getId() { return id; }
+    public void setId(String id) { this.id = id; }
 
-	public void setBrand(String brand) {
-		this.brand = brand;
-	}
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
 
-	public String getSellerEmail() {
-		return sellerEmail;
-	}
+    public String getBrand() { return brand; }
+    public void setBrand(String brand) { this.brand = brand; }
 
-	public void setSellerEmail(String sellerEmail) {
-		this.sellerEmail = sellerEmail;
-	}
+    public String getSellerEmail() { return sellerEmail; }
+    public void setSellerEmail(String sellerEmail) { this.sellerEmail = sellerEmail; }
 
-	public String getCategoryId() {
-		return categoryId;
-	}
+    public String getCategoryId() { return categoryId; }
+    public void setCategoryId(String categoryId) { this.categoryId = categoryId; }
 
-	public void setCategoryId(String categoryId) {
-		this.categoryId = categoryId;
-	}
+    public Double getPrice() { return price; }
+    public void setPrice(Double price) { this.price = price; }
 
-	public Double getPrice() {
-		return price;
-	}
+    public Double getMrp() { return mrp; }
+    public void setMrp(Double mrp) { this.mrp = mrp; }
 
-	public void setPrice(Double price) {
-		this.price = price;
-	}
+    public Double getDiscount() { return discount; }
+    public void setDiscount(Double discount) { this.discount = discount; }
 
-	public Double getMrp() {
-		return mrp;
-	}
+    public Integer getStock() { return stock; }
+    public void setStock(Integer stock) { this.stock = stock; }
 
-	public void setMrp(Double mrp) {
-		this.mrp = mrp;
-	}
+    public List<String> getImages() { return images; }
+    public void setImages(List<String> images) { this.images = images; }
 
-	public Double getDiscount() {
-		return discount;
-	}
+    public ProductDescription getDescription() { return description; }
+    public void setDescription(ProductDescription description) { this.description = description; }
 
-	public void setDiscount(Double discount) {
-		this.discount = discount;
-	}
+    public Double getAverageRating() { return averageRating; }
+    public void setAverageRating(Double averageRating) { this.averageRating = averageRating; }
 
-	public Integer getStock() {
-		return stock;
-	}
-
-	public void setStock(Integer stock) {
-		this.stock = stock;
-	}
-
-	public List<String> getImages() {
-		return images;
-	}
-
-	public void setImages(List<String> images) {
-		this.images = images;
-	}
-
-	public ProductDescription getDescription() {
-		return description;
-	}
-
-	public void setDescription(ProductDescription description) {
-		this.description = description;
-	}
-
-    // Getters and Setters
-    
-    
+    public Integer getTotalReviews() { return totalReviews; }
+    public void setTotalReviews(Integer totalReviews) { this.totalReviews = totalReviews; }
 }
