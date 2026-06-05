@@ -1,7 +1,9 @@
 package com.kce.shopverse.product.service.impl;
 
 import com.kce.shopverse.product.dto.RatingBreakdownDTO;
+import com.kce.shopverse.product.model.Product;
 import com.kce.shopverse.product.model.Review;
+import com.kce.shopverse.product.repository.ProductRepository;
 import com.kce.shopverse.product.repository.ReviewRepository;
 import com.kce.shopverse.product.service.ReviewService;
 
@@ -21,6 +23,9 @@ public class ReviewServiceImpl implements ReviewService {
     private ReviewRepository repository;
 
     @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
     private RestTemplate restTemplate;
 
     private static final String ORDER_SERVICE_URL =
@@ -37,7 +42,9 @@ public class ReviewServiceImpl implements ReviewService {
                 review.getProductId(),
                 review.getBuyerEmail()
         ).ifPresent(r -> {
-            throw new RuntimeException("You already reviewed this product");
+            throw new RuntimeException(
+                    "You already reviewed this product"
+            );
         });
 
         boolean delivered = hasDeliveredOrder(
@@ -46,14 +53,34 @@ public class ReviewServiceImpl implements ReviewService {
         );
 
         if (!delivered) {
-            throw new RuntimeException("Only delivered products can be reviewed");
+            throw new RuntimeException(
+                    "Only delivered products can be reviewed"
+            );
         }
 
+        // GET PRODUCT
+        Product product = productRepository
+                .findById(review.getProductId())
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found")
+                );
+
+        // SAVE SELLER EMAIL
+        review.setSellerEmail(
+                product.getSellerEmail()
+        );
+
         review.setVerifiedPurchase(true);
-        review.setApproved(true);  // Auto approve
+
+        review.setApproved(true);
+
         review.setReviewDate(LocalDateTime.now());
 
-        return repository.save(review);
+        Review saved = repository.save(review);
+
+        updateProductRating(review.getProductId());
+
+        return saved;
     }
 
     /* =========================================================
@@ -61,85 +88,151 @@ public class ReviewServiceImpl implements ReviewService {
     ========================================================= */
 
     @Override
-    public Review updateReview(String reviewId, int rating, String comment) {
+    public Review updateReview(
+            String reviewId,
+            int rating,
+            String comment
+    ) {
 
         Review review = repository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Review not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Review not found")
+                );
 
         review.setRating(rating);
         review.setComment(comment);
-        review.setApproved(false); // Re-approval required
+        review.setApproved(false);
         review.setReviewDate(LocalDateTime.now());
 
-        return repository.save(review);
+        Review updated = repository.save(review);
+
+        updateProductRating(review.getProductId());
+
+        return updated;
     }
 
     /* =========================================================
-       BUYER: DELETE OWN REVIEW
+       DELETE REVIEW
     ========================================================= */
 
     @Override
-    public void deleteReviewByBuyer(String reviewId, String buyerEmail) {
+    public void deleteReviewByBuyer(
+            String reviewId,
+            String buyerEmail
+    ) {
 
         Review review = repository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Review not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Review not found")
+                );
 
         if (!review.getBuyerEmail().equals(buyerEmail)) {
-            throw new RuntimeException("Unauthorized delete attempt");
+            throw new RuntimeException(
+                    "Unauthorized delete attempt"
+            );
         }
 
+        String productId = review.getProductId();
+
         repository.deleteById(reviewId);
+
+        updateProductRating(productId);
     }
 
     /* =========================================================
-       BUYER: GET REVIEWS BY BUYER
+       ADMIN APPROVE REVIEW
+    ========================================================= */
+
+    @Override
+    public Review approveReview(String reviewId) {
+
+        Review review = repository.findById(reviewId)
+                .orElseThrow(() ->
+                        new RuntimeException("Review not found")
+                );
+
+        review.setApproved(true);
+
+        Review approved = repository.save(review);
+
+        updateProductRating(review.getProductId());
+
+        return approved;
+    }
+
+    /* =========================================================
+       ADMIN DELETE REVIEW
+    ========================================================= */
+
+    @Override
+    public void deleteReview(String reviewId) {
+
+        Review review = repository.findById(reviewId)
+                .orElseThrow(() ->
+                        new RuntimeException("Review not found")
+                );
+
+        String productId = review.getProductId();
+
+        repository.deleteById(reviewId);
+
+        updateProductRating(productId);
+    }
+
+    /* =========================================================
+       UPDATE PRODUCT RATING
+    ========================================================= */
+
+    private void updateProductRating(String productId) {
+
+        List<Review> approvedReviews =
+                repository.findByProductIdAndApprovedTrue(productId);
+
+        double average = 0;
+
+        int total = approvedReviews.size();
+
+        if (total > 0) {
+
+            average = approvedReviews.stream()
+                    .mapToInt(Review::getRating)
+                    .average()
+                    .orElse(0);
+        }
+
+        Product product = productRepository
+                .findById(productId)
+                .orElseThrow(() ->
+                        new RuntimeException("Product not found")
+                );
+
+        product.setAverageRating(average);
+
+        product.setTotalReviews(total);
+
+        productRepository.save(product);
+    }
+
+    /* =========================================================
+       GET REVIEWS BY BUYER
     ========================================================= */
 
     @Override
     public List<Review> getReviewsByBuyer(String buyerEmail) {
+
         return repository.findByBuyerEmail(buyerEmail);
     }
 
     /* =========================================================
-       CHECK DELIVERED ORDER FROM ORDER SERVICE
-    ========================================================= */
-
-    private boolean hasDeliveredOrder(String buyerEmail, String productId) {
-
-        try {
-            String url = ORDER_SERVICE_URL + buyerEmail;
-
-            List<?> orders = restTemplate.getForObject(url, List.class);
-
-            if (orders == null) return false;
-
-            return orders.stream().anyMatch(order -> {
-                Map<?, ?> orderMap = (Map<?, ?>) order;
-
-                if (!"DELIVERED".equals(orderMap.get("status")))
-                    return false;
-
-                List<?> items = (List<?>) orderMap.get("items");
-                if (items == null) return false;
-
-                return items.stream().anyMatch(item -> {
-                    Map<?, ?> itemMap = (Map<?, ?>) item;
-                    return productId.equals(itemMap.get("productId"));
-                });
-            });
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    /* =========================================================
-       GET APPROVED REVIEWS (PRODUCT PAGE)
+       GET APPROVED REVIEWS
     ========================================================= */
 
     @Override
-    public Page<Review> getApprovedReviews(String productId, int page, int size) {
+    public Page<Review> getApprovedReviews(
+            String productId,
+            int page,
+            int size
+    ) {
 
         Pageable pageable = PageRequest.of(
                 page,
@@ -147,11 +240,14 @@ public class ReviewServiceImpl implements ReviewService {
                 Sort.by(Sort.Direction.DESC, "reviewDate")
         );
 
-        return repository.findByProductIdAndApprovedTrue(productId, pageable);
+        return repository.findByProductIdAndApprovedTrue(
+                productId,
+                pageable
+        );
     }
 
     /* =========================================================
-       AVERAGE RATING
+       GET AVERAGE RATING
     ========================================================= */
 
     @Override
@@ -169,19 +265,46 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     /* =========================================================
-       RATING BREAKDOWN
+       GET RATING BREAKDOWN
     ========================================================= */
 
     @Override
-    public RatingBreakdownDTO getRatingBreakdown(String productId) {
+    public RatingBreakdownDTO getRatingBreakdown(
+            String productId
+    ) {
 
-        long five = repository.countByProductIdAndRatingAndApprovedTrue(productId, 5);
-        long four = repository.countByProductIdAndRatingAndApprovedTrue(productId, 4);
-        long three = repository.countByProductIdAndRatingAndApprovedTrue(productId, 3);
-        long two = repository.countByProductIdAndRatingAndApprovedTrue(productId, 2);
-        long one = repository.countByProductIdAndRatingAndApprovedTrue(productId, 1);
+        long five =
+                repository.countByProductIdAndRatingAndApprovedTrue(
+                        productId,
+                        5
+                );
 
-        long total = repository.countByProductIdAndApprovedTrue(productId);
+        long four =
+                repository.countByProductIdAndRatingAndApprovedTrue(
+                        productId,
+                        4
+                );
+
+        long three =
+                repository.countByProductIdAndRatingAndApprovedTrue(
+                        productId,
+                        3
+                );
+
+        long two =
+                repository.countByProductIdAndRatingAndApprovedTrue(
+                        productId,
+                        2
+                );
+
+        long one =
+                repository.countByProductIdAndRatingAndApprovedTrue(
+                        productId,
+                        1
+                );
+
+        long total =
+                repository.countByProductIdAndApprovedTrue(productId);
 
         double average = getAverageRating(productId);
 
@@ -201,42 +324,123 @@ public class ReviewServiceImpl implements ReviewService {
     ========================================================= */
 
     @Override
-    public Review replyToReview(String reviewId, String sellerReply) {
+    public Review replyToReview(
+            String reviewId,
+            String sellerReply
+    ) {
 
         Review review = repository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Review not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("Review not found")
+                );
 
         review.setSellerReply(sellerReply);
+
         review.setReplyDate(LocalDateTime.now());
 
         return repository.save(review);
     }
+
     /* =========================================================
-       ADMIN
+       ADMIN PENDING REVIEWS
     ========================================================= */
 
     @Override
     public List<Review> getPendingReviews() {
+
         return repository.findByApprovedFalse();
     }
 
-    @Override
-    public Review approveReview(String reviewId) {
-
-        Review review = repository.findById(reviewId)
-                .orElseThrow(() -> new RuntimeException("Review not found"));
-
-        review.setApproved(true);
-        return repository.save(review);
-    }
+    /* =========================================================
+       SELLER REVIEWS
+    ========================================================= */
 
     @Override
-    public void deleteReview(String reviewId) {
-        repository.deleteById(reviewId);
+    public Page<Review> getReviewsWithoutReply(
+            String sellerEmail,
+            Pageable pageable
+    ) {
+
+        return repository.findSellerReviewsPendingReply(
+                sellerEmail,
+                pageable
+        );
     }
     
-    @Override
-    public Page<Review> getReviewsWithoutReply(Pageable pageable) {
-        return repository.findPendingSellerReplies(pageable);
+    
+
+    /* =========================================================
+       ORDER VALIDATION
+    ========================================================= */
+
+    private boolean hasDeliveredOrder(
+            String buyerEmail,
+            String productId
+    ) {
+
+        try {
+
+            String url =
+                    ORDER_SERVICE_URL + buyerEmail;
+
+            Map<?, ?> response =
+                    restTemplate.getForObject(
+                            url,
+                            Map.class
+                    );
+
+            if (response == null) return false;
+
+            List<?> orders =
+                    (List<?>) response.get("content");
+
+            if (orders == null) return false;
+
+            return orders.stream().anyMatch(order -> {
+
+                Map<?, ?> orderMap =
+                        (Map<?, ?>) order;
+
+                Object statusObj =
+                        orderMap.get("status");
+
+                if (statusObj == null)
+                    return false;
+
+                String status =
+                        statusObj.toString();
+
+                if (!status.equalsIgnoreCase("DELIVERED"))
+                    return false;
+
+                List<?> items =
+                        (List<?>) orderMap.get("items");
+
+                if (items == null)
+                    return false;
+
+                return items.stream().anyMatch(item -> {
+
+                    Map<?, ?> itemMap =
+                            (Map<?, ?>) item;
+
+                    Object productIdObj =
+                            itemMap.get("productId");
+
+                    if (productIdObj == null)
+                        return false;
+
+                    return productId.equals(
+                            productIdObj.toString()
+                    );
+                });
+            });
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            return false;
+        }
     }
 }

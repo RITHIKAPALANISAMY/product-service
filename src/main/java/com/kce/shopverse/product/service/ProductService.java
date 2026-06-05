@@ -1,6 +1,9 @@
 package com.kce.shopverse.product.service;
 
 import java.util.List;
+
+import com.kce.shopverse.product.dto.CompareRequest;
+import com.kce.shopverse.product.dto.CompareResponse;
 import com.kce.shopverse.product.model.Product;
 
 public interface ProductService {
@@ -15,5 +18,15 @@ public interface ProductService {
 
     List<Product> getProductsByCategory(String categoryId);
 
-    List<Product> getProductsBySeller(String email); // ✅ ADD THIS
+    List<Product> getProductsBySeller(String sellerEmail);
+
+    List<Product> getProductsByStatus(String status);
+
+    List<Product> getApprovedProductsByCategory(String categoryId);
+
+    CompareResponse compareProducts(CompareRequest request);
+
+    /* ================= NEW ================= */
+
+    Product reduceStock(String id, Integer quantity);
 }

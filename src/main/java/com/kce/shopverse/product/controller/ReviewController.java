@@ -28,6 +28,7 @@ public class ReviewController {
         return service.addReview(review);
     }
 
+
     /* =========================================================
        PUBLIC: GET APPROVED REVIEWS (PAGINATION)
     ========================================================= */
@@ -107,10 +108,32 @@ public class ReviewController {
 
     @GetMapping("/seller/pending")
     public Page<Review> getReviewsWithoutReply(
+            @RequestParam String sellerEmail,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
+
         Pageable pageable = PageRequest.of(page, size);
-        return service.getReviewsWithoutReply(pageable);
+
+        return service.getReviewsWithoutReply(
+                sellerEmail,
+                pageable
+        );
     }
+    
+    
+    /* =========================================================
+    BUYER: UPDATE REVIEW
+ ========================================================= */
+ @PutMapping("/{reviewId}")
+ public Review updateReview(
+         @PathVariable String reviewId,
+         @RequestBody Review updatedReview
+ ) {
+     return service.updateReview(
+             reviewId,
+             updatedReview.getRating(),
+             updatedReview.getComment()
+     );
+ }
 }

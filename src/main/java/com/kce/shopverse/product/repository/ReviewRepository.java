@@ -24,7 +24,7 @@ public interface ReviewRepository extends MongoRepository<Review, String> {
     List<Review> findByBuyerEmail(String buyerEmail);
 
     /* =========================================================
-       APPROVED REVIEWS (FOR PRODUCT PAGE)
+       APPROVED REVIEWS
     ========================================================= */
 
     Page<Review> findByProductIdAndApprovedTrue(
@@ -41,7 +41,7 @@ public interface ReviewRepository extends MongoRepository<Review, String> {
     );
 
     /* =========================================================
-       ADMIN MODERATION
+       ADMIN
     ========================================================= */
 
     List<Review> findByApprovedFalse();
@@ -49,7 +49,7 @@ public interface ReviewRepository extends MongoRepository<Review, String> {
     Page<Review> findByApprovedFalse(Pageable pageable);
 
     /* =========================================================
-       RATING BREAKDOWN (5★, 4★, etc.)
+       RATING BREAKDOWN
     ========================================================= */
 
     long countByProductIdAndRatingAndApprovedTrue(
@@ -58,9 +58,18 @@ public interface ReviewRepository extends MongoRepository<Review, String> {
     );
 
     /* =========================================================
-       SELLER SIDE (FIXED)
+       SELLER REVIEW FILTER
     ========================================================= */
-
-    @Query("{ 'approved': true, $or: [ { 'sellerReply': null }, { 'sellerReply': '' } ] }")
-    Page<Review> findPendingSellerReplies(Pageable pageable);
-}
+    @Query("""
+    		{
+    		  'sellerEmail': ?0,
+    		  $or: [
+    		    { 'sellerReply': null },
+    		    { 'sellerReply': '' }
+    		  ]
+    		}
+    		""")
+    		Page<Review> findSellerReviewsPendingReply(
+    		        String sellerEmail,
+    		        Pageable pageable
+    		);}

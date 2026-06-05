@@ -31,6 +31,7 @@ public interface ReviewService {
     Page<Review> getApprovedReviews(String productId, int page, int size);
 
     double getAverageRating(String productId);
+    
 
     RatingBreakdownDTO getRatingBreakdown(String productId);
 
@@ -52,5 +53,8 @@ public interface ReviewService {
 
     void deleteReview(String reviewId);
     
-    Page<Review> getReviewsWithoutReply(Pageable pageable);
+    Page<Review> getReviewsWithoutReply(
+            String sellerEmail,
+            Pageable pageable
+    );
 }

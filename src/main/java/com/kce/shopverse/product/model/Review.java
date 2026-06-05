@@ -22,6 +22,9 @@ public class Review {
     @NotBlank(message = "Buyer email is required")
     private String buyerEmail;
 
+    // ✅ NEW FIELD
+    private String sellerEmail;
+
     @NotNull(message = "Rating is required")
     @Min(value = 1, message = "Rating must be minimum 1")
     @Max(value = 5, message = "Rating must be maximum 5")
@@ -34,7 +37,7 @@ public class Review {
 
     private boolean verifiedPurchase = false;
 
-    private boolean approved = false;  // Default: needs moderation
+    private boolean approved = false;
 
     private String sellerReply;
 
@@ -43,8 +46,12 @@ public class Review {
     private LocalDateTime reviewDate;
 
     /* ================= AUTO SET REVIEW DATE ================= */
+
     public void setReviewDate(LocalDateTime reviewDate) {
-        this.reviewDate = reviewDate == null ? LocalDateTime.now() : reviewDate;
+        this.reviewDate =
+                reviewDate == null
+                        ? LocalDateTime.now()
+                        : reviewDate;
     }
 
     /* ================= GETTERS & SETTERS ================= */
@@ -67,6 +74,16 @@ public class Review {
 
     public void setBuyerEmail(String buyerEmail) {
         this.buyerEmail = buyerEmail;
+    }
+
+    // ✅ NEW GETTER
+    public String getSellerEmail() {
+        return sellerEmail;
+    }
+
+    // ✅ NEW SETTER
+    public void setSellerEmail(String sellerEmail) {
+        this.sellerEmail = sellerEmail;
     }
 
     public Integer getRating() {
